@@ -1,0 +1,31 @@
+name: oshi48
+description: Aplikasi info penggemar JKT48 (tidak berafiliasi resmi).
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  shared_preferences: ^2.3.0
+  intl: ^0.19.0
+  url_launcher: ^6.3.0
+  video_player: ^2.9.0
+  package_info_plus: ^8.0.0
+  path_provider: ^2.1.0
+  open_filex: ^4.5.0
+  gal: ^2.3.0
+  google_fonts: ^6.2.1
+  flutter_local_notifications: ^19.0.0
+  workmanager: ^0.10.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
