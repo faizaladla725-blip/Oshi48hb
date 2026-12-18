@@ -28,15 +28,73 @@ jobs:
             flutter create . --platforms=android --org com.oshi48hub
           fi
 
+      # Sesuaikan konfigurasi android untuk plugin yang dipakai aplikasi
+      - name: Patch android config
+        run: |
+          python3 - << 'PY'
+          import re, os, glob
+
+          # 1) build.gradle(.kts) modul app
+          path = next((p for p in ["android/app/build.gradle.kts", "android/app/build.gradle"] if os.path.exists(p)), None)
+          if not path:
+              raise SystemExit("build.gradle app tidak ditemukan")
+          s = open(path).read()
+          kts = path.endswith(".kts")
+
+          if "oshi48hub-patched" not in s:
+              if kts:
+                  s = re.sub(r"(compileOptions\s*\{)", r"\1\n        isCoreLibraryDesugaringEnabled = true", s, count=1)
+                  s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", s)
+                  s += '\n// oshi48hub-patched\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+              else:
+                  s = re.sub(r"(compileOptions\s*\{)", r"\1\n        coreLibraryDesugaringEnabled true", s, count=1)
+                  s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", s)
+                  s += "\n// oshi48hub-patched\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+              open(path, "w").write(s)
+
+          # 2) AndroidManifest: izin + nama aplikasi
+          mp = "android/app/src/main/AndroidManifest.xml"
+          m = open(mp).read()
+          perms = [
+              "android.permission.INTERNET",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+          ]
+          add = "".join(f'\n    <uses-permission android:name="{p}"/>' for p in perms if p not in m)
+          m = re.sub(r"(<manifest[^>]*>)", r"\1" + add, m, count=1)
+          m = re.sub(r'android:label="[^"]*"', 'android:label="OSHI48HUB"', m, count=1)
+          open(mp, "w").write(m)
+          print("patched", path, mp)
+          PY
+
       - run: flutter pub get
 
       - name: Build APK
         run: |
+          set -o pipefail
           flutter build apk --release \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} 2>&1 | tee build.log
+
+      # Kalau gagal: tampilkan ringkasan error di halaman Summary run
+      - name: Ringkasan error
+        if: failure()
+        run: |
+          {
+            echo '## Ringkasan error build'
+            echo '```'
+            grep -nE "error:|Error:|What went wrong|FAILURE|requires|Execution failed|Could not|not found|Unresolved" -A4 build.log | tail -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
           name: OSHI48HUB-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
