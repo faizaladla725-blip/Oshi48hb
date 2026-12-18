@@ -20,7 +20,7 @@ create table if not exists public.admins (
 );
 alter table public.admins enable row level security;  -- tanpa policy: tidak bisa dibaca klien
 
-create or replace function public.is_admin() returns boolean
+create or replace function public.oshi_is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
@@ -127,7 +127,7 @@ create table if not exists public.chat_mutes (
 -- ---------- Fungsi pendukung RLS ----------
 create or replace function public.has_unlock(p_slug text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin()
+  select public.oshi_is_admin()
       or exists (select 1 from public.show_unlocks u
                  where u.user_id = auth.uid() and u.slug = p_slug);
 $$;
@@ -176,35 +176,35 @@ drop policy if exists show_settings_read  on public.show_settings;
 drop policy if exists show_settings_admin on public.show_settings;
 create policy show_settings_read  on public.show_settings for select to authenticated using (true);
 create policy show_settings_admin on public.show_settings for all    to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (public.oshi_is_admin()) with check (public.oshi_is_admin());
 
 drop policy if exists show_catalog_read  on public.show_catalog;
 drop policy if exists show_catalog_admin on public.show_catalog;
 create policy show_catalog_read  on public.show_catalog for select to authenticated using (true);
 create policy show_catalog_admin on public.show_catalog for all    to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (public.oshi_is_admin()) with check (public.oshi_is_admin());
 
 -- Kode token: hanya admin.
 drop policy if exists token_codes_admin on public.token_codes;
 create policy token_codes_admin on public.token_codes for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (public.oshi_is_admin()) with check (public.oshi_is_admin());
 
 -- Saldo, transaksi, unlock: pengguna hanya BACA miliknya; semua penulisan lewat fungsi.
 drop policy if exists wallets_read on public.token_wallets;
 create policy wallets_read on public.token_wallets for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (user_id = auth.uid() or public.oshi_is_admin());
 
 drop policy if exists tx_read on public.token_transactions;
 create policy tx_read on public.token_transactions for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (user_id = auth.uid() or public.oshi_is_admin());
 
 drop policy if exists unlocks_read on public.show_unlocks;
 create policy unlocks_read on public.show_unlocks for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (user_id = auth.uid() or public.oshi_is_admin());
 
 drop policy if exists redemptions_admin on public.token_redemptions;
 create policy redemptions_admin on public.token_redemptions for select to authenticated
-  using (public.is_admin());
+  using (public.oshi_is_admin());
 
 -- Chat: hanya yang sudah unlock (atau admin) yang boleh baca & kirim.
 drop policy if exists chat_read   on public.show_chat;
@@ -221,14 +221,14 @@ create policy chat_insert on public.show_chat for insert to authenticated
     and coalesce((select c.chat_enabled from public.show_catalog c where c.slug = show_chat.slug), true)
   );
 create policy chat_delete on public.show_chat for delete to authenticated
-  using (public.is_admin());
+  using (public.oshi_is_admin());
 
 drop policy if exists mutes_admin on public.chat_mutes;
 create policy mutes_admin on public.chat_mutes for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (public.oshi_is_admin()) with check (public.oshi_is_admin());
 
 -- ---------- Redeem kode token ----------
-create or replace function public.redeem_token(p_code text) returns jsonb
+create or replace function public.oshi_redeem_token(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   v_uid  uuid := auth.uid();
@@ -281,7 +281,7 @@ end $$;
 
 -- ---------- Unlock show ----------
 -- Show gratis: terbuka otomatis setelah login. Show berbayar: potong token.
-create or replace function public.unlock_show(p_slug text) returns jsonb
+create or replace function public.oshi_unlock_show(p_slug text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   v_uid  uuid := auth.uid();
@@ -339,7 +339,7 @@ create or replace function public.admin_create_code(
 language plpgsql security definer set search_path = public as $$
 declare v_code text; v_slug text := nullif(btrim(coalesce(p_slug, '')), '');
 begin
-  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if not public.oshi_is_admin() then raise exception 'FORBIDDEN'; end if;
   if coalesce(p_max_uses, 0) < 1 or coalesce(p_tokens, 0) < 0
      or (v_slug is null and coalesce(p_tokens, 0) < 1) then
     raise exception 'INVALID';
@@ -360,7 +360,7 @@ returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_uid uuid; v_bal int;
 begin
-  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if not public.oshi_is_admin() then raise exception 'FORBIDDEN'; end if;
   if coalesce(p_amount, 0) = 0 then
     return jsonb_build_object('ok', false, 'error', 'INVALID');
   end if;
@@ -381,7 +381,7 @@ end $$;
 create or replace function public.admin_mute(p_user uuid, p_minutes int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if not public.oshi_is_admin() then raise exception 'FORBIDDEN'; end if;
   insert into public.chat_mutes (user_id, until, by_admin)
     values (p_user, now() + make_interval(mins => greatest(p_minutes, 1)), auth.uid())
   on conflict (user_id) do update set until = excluded.until, by_admin = excluded.by_admin;
@@ -392,7 +392,7 @@ returns table (id bigint, user_id uuid, username text, kind text, amount int,
                balance_after int, ref text, note text, created_at timestamptz)
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if not public.oshi_is_admin() then raise exception 'FORBIDDEN'; end if;
   return query
     select t.id, t.user_id, coalesce(p.username, left(t.user_id::text, 8)),
            t.kind, t.amount, t.balance_after, t.ref, t.note, t.created_at
