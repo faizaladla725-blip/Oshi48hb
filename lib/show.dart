@@ -260,10 +260,10 @@ class ShowRepository {
   }
 
   Future<RpcResult> unlock(String slug) async =>
-      RpcResult.from(await _db.rpc('unlock_show', params: {'p_slug': slug}));
+      RpcResult.from(await _db.rpc('oshi_unlock_show', params: {'p_slug': slug}));
 
   Future<RpcResult> redeem(String code) async =>
-      RpcResult.from(await _db.rpc('redeem_token', params: {'p_code': code}));
+      RpcResult.from(await _db.rpc('oshi_redeem_token', params: {'p_code': code}));
 
   Future<List<Map<String, dynamic>>> myTransactions() async {
     final id = uid;
@@ -328,7 +328,7 @@ class ShowRepository {
     if (!loggedIn) return false;
     if (_isAdmin != null) return _isAdmin!;
     try {
-      _isAdmin = (await _db.rpc('is_admin')) == true;
+      _isAdmin = (await _db.rpc('oshi_is_admin')) == true;
     } catch (_) {
       _isAdmin = false;
     }
