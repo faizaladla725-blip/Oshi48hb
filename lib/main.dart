@@ -22,8 +22,12 @@ import 'update.dart';
 
 // Jalankan dengan:
 // flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
-const _url = String.fromEnvironment('SUPABASE_URL');
-const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Nilai dari --dart-define dipakai kalau ada; kalau kosong, pakai project OSHI48HUB.
+// (URL dan anon key Supabase memang publik; keamanan data dijaga RLS.)
+const _urlEnv = String.fromEnvironment('SUPABASE_URL');
+const _anonKeyEnv = String.fromEnvironment('SUPABASE_ANON_KEY');
+final String _url = _urlEnv.isNotEmpty ? _urlEnv : 'https://mjabzkpjrcekdgbzcxpc.supabase.co';
+final String _anonKey = _anonKeyEnv.isNotEmpty ? _anonKeyEnv : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qYWJ6a3BqcmNla2RnYnpjeHBjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODQ1NDEsImV4cCI6MjExMTk2MDU0MX0.VEcwXoV2Sa2UxxEdQac36gb64cztFSY55WQdyoSp68g';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
