@@ -10,8 +10,12 @@ import 'package:workmanager/workmanager.dart';
 
 import 'tabs.dart';
 
-const _url = String.fromEnvironment('SUPABASE_URL');
-const _anon = String.fromEnvironment('SUPABASE_ANON_KEY');
+// Nilai dari --dart-define dipakai kalau ada; kalau kosong, pakai project OSHI48HUB.
+// (URL dan anon key Supabase memang publik; keamanan data dijaga RLS.)
+const _urlEnv = String.fromEnvironment('SUPABASE_URL');
+const _anonEnv = String.fromEnvironment('SUPABASE_ANON_KEY');
+final String _url = _urlEnv.isNotEmpty ? _urlEnv : 'https://mjabzkpjrcekdgbzcxpc.supabase.co';
+final String _anon = _anonEnv.isNotEmpty ? _anonEnv : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qYWJ6a3BqcmNla2RnYnpjeHBjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODQ1NDEsImV4cCI6MjExMTk2MDU0MX0.VEcwXoV2Sa2UxxEdQac36gb64cztFSY55WQdyoSp68g';
 const kNotifOptIn = 'notif_opt_in';
 const _kLastId = 'last_live_event_id';
 const _kTask = 'oshi48_live_check';
