@@ -3,6 +3,8 @@
 1. Supabase > SQL Editor: jalankan `supabase/show_system.sql` (aman diulang).
 2. Jadikan akunmu admin (ganti email), jalankan sekali:
    insert into public.admins (user_id) select id from auth.users where email = 'EMAIL_KAMU' on conflict do nothing;
+   (Fungsi aplikasi memakai awalan oshi_: oshi_is_admin, oshi_redeem_token, oshi_unlock_show,
+   supaya tidak bentrok dengan fungsi is_admin/redeem_token/unlock_show milik website di project yang sama.)
 3. Supabase > Database > Replication: pastikan tabel `show_chat` aktif untuk Realtime
    (skrip sudah mencoba menambahkannya).
 4. Build seperti biasa dengan --dart-define SUPABASE_URL dan SUPABASE_ANON_KEY.
